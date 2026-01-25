@@ -32,7 +32,8 @@ public static class PlatformExtensions
             Platform.Threads => 500,
             Platform.LinkedIn => 3000,
             Platform.Facebook => 63206,
-            Platform.Custom => 0
+            Platform.Custom => 0,
+            _ => 0
         };
     }
 

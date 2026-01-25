@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="GitHub.Copilot.SDK" Version="0.1.18" />
-    <PackageReference Include="Refractored.GitHub.Copilot.SDK.Helpers" Version="1.0.0" />
+    <PackageReference Include="Refractored.GitHub.Copilot.SDK.Helpers" Version="1.1.0" />
     <PackageReference Include="Spectre.Console" Version="0.54.0" />
     <PackageReference Include="System.CommandLine" Version="2.0.0-beta7.25380.108" />
     <PackageReference Include="TextCopy" Version="6.2.1" />

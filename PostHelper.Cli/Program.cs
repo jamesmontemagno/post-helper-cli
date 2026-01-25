@@ -170,27 +170,6 @@ async Task RunUrlModeAsync(string url, TweetStyle style, EmojiLevel emoji, strin
         return;
     }
 
-    // Fetch content from URL
-    var content = await AnsiConsole.Status()
-        .StartAsync("Fetching content from URL...", async ctx =>
-        {
-            return await ContentFetcher.FetchAndExtractAsync(url);
-        });
-
-    if (content == null)
-        return;
-
-    // Show preview of fetched content
-    AnsiConsole.WriteLine();
-    var previewLength = Math.Min(150, content.Length);
-    var preview = content[..previewLength];
-    if (content.Length > previewLength)
-        preview += "...";
-    
-    AnsiConsole.MarkupLine("[grey]Preview of fetched content:[/]");
-    AnsiConsole.MarkupLine($"[grey]{Markup.Escape(preview)}[/]");
-    AnsiConsole.WriteLine();
-
     // Ask if user wants to include URL in tweet
     var includeUrl = AnsiConsole.Confirm("Include URL in the drafted tweet?", defaultValue: true);
 
@@ -202,7 +181,7 @@ async Task RunUrlModeAsync(string url, TweetStyle style, EmojiLevel emoji, strin
             return;
     }
 
-    // Draft tweet from content
+    // Draft tweet from URL (SDK will fetch content via tool calling)
     await using var summarizer = new ContentSummarizer();
     
     var initialized = await AnsiConsole.Status()
@@ -215,9 +194,9 @@ async Task RunUrlModeAsync(string url, TweetStyle style, EmojiLevel emoji, strin
         return;
 
     var drafted = await AnsiConsole.Status()
-        .StartAsync("Drafting tweet from content...", async ctx =>
+        .StartAsync("Drafting tweet from URL...", async ctx =>
         {
-            return await summarizer.SummarizeAndDraftAsync(content, style, emoji, 280, url, includeUrl);
+            return await summarizer.DraftFromUrlAsync(url, style, emoji, 280, includeUrl);
         });
 
     if (drafted == null)
@@ -229,7 +208,7 @@ async Task RunUrlModeAsync(string url, TweetStyle style, EmojiLevel emoji, strin
     // Output the drafted tweet
     Console.WriteLine(drafted);
     
-    // Save to history (content as original)
+    // Save to history
     await HistoryService.AddAsync(new HistoryItem(
         Original: $"URL: {url}",
         Improved: drafted,

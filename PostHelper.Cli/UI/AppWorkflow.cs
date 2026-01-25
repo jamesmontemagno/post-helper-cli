@@ -239,29 +239,6 @@ public class AppWorkflow
             return;
         }
         
-        // Fetch content from URL
-        var content = await AnsiConsole.Status()
-            .Spinner(Spinner.Known.Star)
-            .SpinnerStyle(Style.Parse("blue bold"))
-            .StartAsync("[blue]Fetching content from URL...[/]", async ctx =>
-            {
-                return await ContentFetcher.FetchAndExtractAsync(url);
-            });
-        
-        if (content == null)
-            return;
-        
-        ConsoleUI.ShowSuccess("Content fetched successfully!");
-        
-        // Show preview of content
-        AnsiConsole.WriteLine();
-        var previewLength = Math.Min(200, content.Length);
-        var preview = content[..previewLength];
-        if (content.Length > previewLength)
-            preview += "...";
-        
-        ConsoleUI.ShowPanel("Content Preview", preview, Color.Grey);
-        
         // Ask if user wants to include URL in tweet
         AnsiConsole.WriteLine();
         var includeUrl = AnsiConsole.Confirm("Include URL in the drafted tweet?", defaultValue: true);
@@ -277,7 +254,7 @@ public class AppWorkflow
             }
         }
         
-        // Draft tweet from content
+        // Draft tweet from URL (SDK will fetch content via tool calling)
         await using var summarizer = new ContentSummarizer();
         
         var initialized = await AnsiConsole.Status()
@@ -296,9 +273,9 @@ public class AppWorkflow
         _improvedTweet = await AnsiConsole.Status()
             .Spinner(Spinner.Known.Star)
             .SpinnerStyle(Style.Parse("green bold"))
-            .StartAsync($"[yellow]🤖 Copilot is drafting a tweet...[/]", async ctx =>
+            .StartAsync($"[yellow]🤖 Copilot is drafting a tweet from URL...[/]", async ctx =>
             {
-                return await summarizer.SummarizeAndDraftAsync(content, _style, _emojiLevel, _maxLength, url, includeUrl);
+                return await summarizer.DraftFromUrlAsync(url, _style, _emojiLevel, _maxLength, includeUrl);
             });
         
         if (_improvedTweet == null)
