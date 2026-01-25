@@ -3,10 +3,9 @@ name: Build and Pack
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
-  release:
-    types: [ published ]
 
 jobs:
   build:
@@ -23,8 +22,8 @@ jobs:
     - name: Get version from tag
       id: version
       run: |
-        if [[ "${{ github.event_name }}" == "release" ]]; then
-          VERSION="${{ github.event.release.tag_name }}"
+        if [[ "${{ github.ref_type }}" == "tag" ]]; then
+          VERSION="${{ github.ref_name }}"
           VERSION="${VERSION#v}"  # Remove 'v' prefix if present
         else
           VERSION="1.0.0-preview"
@@ -46,10 +45,31 @@ jobs:
         name: nuget-package
         path: ./artifacts/*.nupkg
 
-  publish:
+  release:
     needs: build
     runs-on: ubuntu-latest
-    if: github.event_name == 'release'
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - uses: actions/download-artifact@v4
+      with:
+        name: nuget-package
+        path: ./artifacts
+    
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        generate_release_notes: true
+        files: ./artifacts/*.nupkg
+
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    if: github.ref_type == 'tag'
     
     steps:
     - uses: actions/download-artifact@v4
