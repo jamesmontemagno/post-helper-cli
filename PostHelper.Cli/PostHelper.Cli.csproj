@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    
+    <!-- NuGet Package Configuration -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>post-helper</ToolCommandName>
+    <PackageId>PostHelper</PackageId>
+    <PackageVersion>1.0.0</PackageVersion>
+    <Authors>James Montemagno</Authors>
+    <Description>Improve your tweets/posts with AI powered by GitHub Copilot. Supports multiple styles (Professional, Friendly, Hype) and emoji levels.</Description>
+    <PackageTags>twitter;tweet;social-media;ai;copilot;cli</PackageTags>
+    <PackageProjectUrl>https://github.com/jamesmontemagno/post-helper-cli</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/jamesmontemagno/post-helper-cli</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GitHub.Copilot.SDK" Version="0.1.18" />
+    <PackageReference Include="Refractored.GitHub.Copilot.SDK.Helpers" Version="1.0.0" />
+    <PackageReference Include="Spectre.Console" Version="0.54.0" />
+    <PackageReference Include="System.CommandLine" Version="2.0.0-beta7.25380.108" />
+    <PackageReference Include="TextCopy" Version="6.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

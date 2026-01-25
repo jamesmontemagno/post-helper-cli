@@ -1,0 +1,164 @@
+# 📝 PostHelper CLI
+
+Improve your tweets and social media posts with AI powered by the GitHub Copilot SDK.
+
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
+![License](https://img.shields.io/badge/license-MIT-green)
+![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-SDK-000?logo=github)
+
+## ✨ Features
+
+- **🎨 Interactive UI** - Beautiful ASCII art header, status display, and menu-driven workflow
+- **🎯 Multiple Styles** - Professional, Friendly, or Hype modes
+- **😊 Emoji Control** - Low, Default, or High emoji levels
+- **📏 280 Character Limit** - Automatically enforces Twitter/X limits
+- **🤖 Smart Model Selection** - Auto-selects efficient models (gpt-5-mini, gpt-4.1)
+- **📋 Clipboard Support** - Copy improved tweets directly to clipboard
+- **📜 Session History** - View all improvements made during session
+- **📥 Dual Mode** - Interactive UI or CLI for scripting/piping
+
+## 📋 Prerequisites
+
+- [.NET 10.0 SDK](https://dotnet.microsoft.com/download) or later
+- [GitHub Copilot CLI](https://docs.github.com/en/copilot) installed and authenticated
+
+### Installing GitHub Copilot CLI
+
+```bash
+# Windows (WinGet)
+winget install GitHub.Copilot
+
+# macOS/Linux (Homebrew)
+brew install copilot-cli
+
+# All platforms (npm)
+npm install -g @github/copilot
+```
+
+Then authenticate:
+```bash
+copilot
+# Type /login and follow the prompts
+```
+
+## 🚀 Installation
+
+### As a .NET Tool (Recommended)
+
+```bash
+dotnet tool install -g PostHelper
+```
+
+### From Source
+
+```bash
+git clone https://github.com/jamesmontemagno/post-helper-cli.git
+cd post-helper-cli
+dotnet build
+```
+
+## 📖 Usage
+
+### Interactive Mode (Recommended)
+
+Simply run without arguments for the full interactive experience:
+
+```bash
+post-helper
+```
+
+This launches the interactive UI with:
+- ASCII art header and Copilot status check
+- Auto-selected efficient model (gpt-5-mini or gpt-4.1)
+- Menu to enter tweets, change style/emoji, view history
+- Side-by-side comparison of original vs improved
+- One-click copy to clipboard
+
+### CLI Mode
+
+For scripting and piping, use arguments:
+
+```bash
+# With tweet as argument
+post-helper "Check out my new blog post!"
+
+# Pipe from stdin
+echo "Check out my new blog post!" | post-helper
+```
+
+### Style Options
+
+```bash
+# Professional style (default)
+post-helper "Check out my new blog post!" --style Professional
+
+# Friendly style
+post-helper "Check out my new blog post!" --style Friendly
+
+# Hype style
+post-helper "Check out my new blog post!" --style Hype
+```
+
+### Emoji Levels
+
+```bash
+# Low emojis (0-1)
+post-helper "Check out my new blog post!" --emoji Low
+
+# Default emojis (1-3)
+post-helper "Check out my new blog post!" --emoji Default
+
+# High emojis (3-5)
+post-helper "Check out my new blog post!" --emoji High
+```
+
+### Model Selection
+
+```bash
+# Specify model directly
+post-helper "Check out my new blog post!" --model gpt-4o
+
+# Interactive model picker (default when --model not specified)
+post-helper "Check out my new blog post!"
+```
+
+### Combined Options
+
+```bash
+post-helper "Just shipped a new feature!" --style Hype --emoji High --model gpt-4o
+```
+
+### Piping Output
+
+```bash
+# Pipe improved tweet to clipboard (macOS)
+post-helper "Check out my new blog post!" | pbcopy
+
+# Pipe improved tweet to clipboard (Windows)
+post-helper "Check out my new blog post!" | clip
+```
+
+## 🔧 CLI Options
+
+| Option | Short | Description | Default |
+|--------|-------|-------------|---------|
+| `--style` | `-s` | Style/tone (Professional, Friendly, Hype) | Professional |
+| `--emoji` | `-e` | Emoji level (Low, Default, High) | Default |
+| `--model` | `-m` | AI model to use | Auto (gpt-5-mini) |
+
+## 🔐 Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `GH_TOKEN` | GitHub token with Copilot access (optional, uses CLI auth otherwise) |
+
+## 📦 Dependencies
+
+- [GitHub.Copilot.SDK](https://www.nuget.org/packages/GitHub.Copilot.SDK) - Official Copilot SDK
+- [Refractored.GitHub.Copilot.SDK.Helpers](https://www.nuget.org/packages/Refractored.GitHub.Copilot.SDK.Helpers) - CLI checker and model selection
+- [Spectre.Console](https://spectreconsole.net/) - Beautiful console UI
+- [TextCopy](https://www.nuget.org/packages/TextCopy) - Cross-platform clipboard
+
+## 📄 License
+
+MIT License - see [LICENSE](LICENSE) for details.

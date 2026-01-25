@@ -1,0 +1,309 @@
+using Spectre.Console;
+using PostHelper.Cli.Models;
+using PostHelper.Cli.Services;
+using Refractored.GitHub.Copilot.SDK.Helpers;
+
+namespace PostHelper.Cli.UI;
+
+/// <summary>
+/// Main application workflow using Spectre.Console.
+/// </summary>
+public class AppWorkflow
+{
+    private string? _currentTweet;
+    private string? _improvedTweet;
+    private TweetStyle _style = TweetStyle.Professional;
+    private EmojiLevel _emojiLevel = EmojiLevel.Default;
+    private string? _selectedModel;
+    private readonly List<(string Original, string Improved, TweetStyle Style)> _history = [];
+    
+    /// <summary>
+    /// Runs the interactive application workflow.
+    /// </summary>
+    public async Task RunAsync(CliChecker.CopilotStatus copilotStatus)
+    {
+        ConsoleUI.ShowHeader(copilotStatus);
+        
+        if (!CliChecker.IsReady(copilotStatus))
+        {
+            ConsoleUI.WaitForKey("Press any key to exit...");
+            return;
+        }
+        
+        // Auto-select default model (0x multiplier models)
+        await SelectDefaultModelAsync();
+        
+        await MainMenuLoopAsync();
+    }
+    
+    private async Task SelectDefaultModelAsync()
+    {
+        var models = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Dots)
+            .SpinnerStyle(Style.Parse("blue"))
+            .StartAsync("[blue]Loading available models...[/]", async ctx =>
+            {
+                return await ModelSelector.GetModelsFromCliAsync();
+            });
+        
+        if (models == null || models.Length == 0)
+        {
+            ConsoleUI.ShowWarning("Could not fetch models. You'll need to select one manually.");
+            return;
+        }
+        
+        // Prefer 0x multiplier models: gpt-5-mini first, then gpt-4.1
+        var preferredModels = new[] { "gpt-5-mini", "gpt-4.1" };
+        
+        foreach (var preferred in preferredModels)
+        {
+            var match = models.FirstOrDefault(m => m.Equals(preferred, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                _selectedModel = match;
+                ConsoleUI.ShowSuccess($"Using model: {_selectedModel}");
+                return;
+            }
+        }
+        
+        // Fallback to first available
+        _selectedModel = models[0];
+        ConsoleUI.ShowSuccess($"Using model: {_selectedModel}");
+    }
+    
+    private async Task MainMenuLoopAsync()
+    {
+        while (true)
+        {
+            var choices = new List<string>();
+            
+            // Always show enter tweet option
+            if (string.IsNullOrEmpty(_currentTweet))
+            {
+                choices.Add("✍️ Enter Tweet");
+            }
+            else
+            {
+                choices.Add("✍️ Enter New Tweet");
+                choices.Add("🚀 Improve Tweet");
+            }
+            
+            // Settings
+            choices.Add($"🎨 Style: {_style}");
+            choices.Add($"😀 Emoji: {_emojiLevel}");
+            choices.Add($"🤖 Model: {_selectedModel ?? "(auto-select)"}");
+            
+            // Post-improvement options
+            if (!string.IsNullOrEmpty(_improvedTweet))
+            {
+                choices.Add("👁️ View Last Result");
+                choices.Add("📋 Copy to Clipboard");
+                choices.Add("🔄 Try Again");
+            }
+            
+            if (_history.Count > 0)
+            {
+                choices.Add("📜 View History");
+            }
+            
+            choices.Add("❌ Exit");
+            
+            AnsiConsole.WriteLine();
+            var action = ConsoleUI.SelectFromList("[bold]Main Menu[/]", choices);
+            
+            // Parse action (remove emoji prefix for matching)
+            if (action.StartsWith("✍️"))
+            {
+                await EnterTweetAsync();
+            }
+            else if (action.StartsWith("🚀"))
+            {
+                await ImproveTweetAsync();
+            }
+            else if (action.StartsWith("🎨"))
+            {
+                _style = ConsoleUI.SelectStyle(_style);
+                ConsoleUI.ShowSuccess($"Style set to {_style}");
+            }
+            else if (action.StartsWith("😀"))
+            {
+                _emojiLevel = ConsoleUI.SelectEmojiLevel(_emojiLevel);
+                ConsoleUI.ShowSuccess($"Emoji level set to {_emojiLevel}");
+            }
+            else if (action.StartsWith("🤖"))
+            {
+                await SelectModelAsync();
+            }
+            else if (action.StartsWith("👁️"))
+            {
+                ShowLastResult();
+            }
+            else if (action.StartsWith("📋"))
+            {
+                await CopyToClipboardAsync();
+            }
+            else if (action.StartsWith("🔄"))
+            {
+                await ImproveTweetAsync();
+            }
+            else if (action.StartsWith("📜"))
+            {
+                ConsoleUI.ShowHistory(_history);
+                ConsoleUI.WaitForKey();
+            }
+            else if (action.StartsWith("❌"))
+            {
+                if (AnsiConsole.Confirm("Are you sure you want to exit?"))
+                {
+                    return;
+                }
+            }
+        }
+    }
+    
+    private async Task EnterTweetAsync()
+    {
+        _currentTweet = ConsoleUI.AskTweet();
+        
+        if (string.IsNullOrWhiteSpace(_currentTweet))
+        {
+            ConsoleUI.ShowWarning("No tweet entered.");
+            _currentTweet = null;
+            return;
+        }
+        
+        ConsoleUI.ShowSuccess($"Tweet entered ({_currentTweet.Length} characters)");
+        ConsoleUI.ShowPanel("Your Tweet", _currentTweet, Color.Grey);
+        
+        // Clear previous improvement
+        _improvedTweet = null;
+        
+        // Ask if user wants to improve now
+        if (AnsiConsole.Confirm("Improve this tweet now?", defaultValue: true))
+        {
+            await ImproveTweetAsync();
+        }
+    }
+    
+    private async Task SelectModelAsync()
+    {
+        var models = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Dots)
+            .SpinnerStyle(Style.Parse("blue"))
+            .StartAsync("Fetching available models...", async ctx =>
+            {
+                return await ModelSelector.GetModelsFromCliAsync();
+            });
+        
+        if (models == null || models.Length == 0)
+        {
+            ConsoleUI.ShowError("Could not fetch models from Copilot CLI.");
+            return;
+        }
+        
+        var choices = models.ToList();
+        choices.Insert(0, "(auto-select on improve)");
+        
+        var selected = ConsoleUI.SelectFromList("[yellow]Select a model[/]", choices);
+        
+        if (selected == "(auto-select on improve)")
+        {
+            _selectedModel = null;
+            ConsoleUI.ShowSuccess("Model will be selected when improving.");
+        }
+        else
+        {
+            _selectedModel = selected;
+            ConsoleUI.ShowSuccess($"Model set to {_selectedModel}");
+        }
+    }
+    
+    private async Task ImproveTweetAsync()
+    {
+        if (string.IsNullOrEmpty(_currentTweet))
+        {
+            ConsoleUI.ShowWarning("Please enter a tweet first.");
+            return;
+        }
+        
+        // Select model if not already selected
+        var model = _selectedModel;
+        if (string.IsNullOrEmpty(model))
+        {
+            model = await ModelSelector.SelectModelAsync();
+            if (model == null)
+            {
+                return;
+            }
+        }
+        
+        await using var improver = new TweetImprover();
+        
+        var initialized = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Star)
+            .SpinnerStyle(Style.Parse("blue bold"))
+            .StartAsync("[blue]🔌 Connecting to Copilot...[/]", async ctx =>
+            {
+                return await improver.InitializeAsync(model);
+            });
+        
+        if (!initialized)
+        {
+            return;
+        }
+        
+        _improvedTweet = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Star)
+            .SpinnerStyle(Style.Parse("green bold"))
+            .StartAsync($"[yellow]🤖 Copilot is improving your tweet...[/]", async ctx =>
+            {
+                return await improver.ImproveAsync(_currentTweet, _style, _emojiLevel);
+            });
+        
+        if (_improvedTweet == null)
+        {
+            ConsoleUI.ShowError("Failed to improve tweet.");
+            return;
+        }
+        
+        // Add to history
+        _history.Add((_currentTweet, _improvedTweet, _style));
+        
+        // Show comparison
+        AnsiConsole.WriteLine();
+        ConsoleUI.ShowSuccess("Tweet improved!");
+        ConsoleUI.ShowTweetComparison(_currentTweet, _improvedTweet);
+    }
+    
+    private void ShowLastResult()
+    {
+        if (string.IsNullOrEmpty(_currentTweet) || string.IsNullOrEmpty(_improvedTweet))
+        {
+            ConsoleUI.ShowWarning("No improvement to show.");
+            return;
+        }
+        
+        ConsoleUI.ShowTweetComparison(_currentTweet, _improvedTweet);
+    }
+    
+    private async Task CopyToClipboardAsync()
+    {
+        if (string.IsNullOrEmpty(_improvedTweet))
+        {
+            ConsoleUI.ShowWarning("No improved tweet to copy.");
+            return;
+        }
+        
+        try
+        {
+            await TextCopy.ClipboardService.SetTextAsync(_improvedTweet);
+            ConsoleUI.ShowSuccess("Copied to clipboard!");
+        }
+        catch
+        {
+            // Fallback: just show the text
+            ConsoleUI.ShowWarning("Could not copy to clipboard. Here's the tweet:");
+            AnsiConsole.WriteLine(_improvedTweet);
+        }
+    }
+}
