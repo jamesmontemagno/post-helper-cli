@@ -151,7 +151,7 @@ public static class ConsoleUI
     /// <summary>
     /// Shows a tweet comparison (original vs improved).
     /// </summary>
-    public static void ShowTweetComparison(string original, string improved)
+    public static void ShowTweetComparison(string original, string improved, int maxLength = 0)
     {
         var grid = new Grid()
             .AddColumn()
@@ -177,7 +177,14 @@ public static class ConsoleUI
         AnsiConsole.Write(grid);
         
         // Show character counts
-        AnsiConsole.MarkupLine($"[grey]Characters: {original.Length} → {improved.Length}[/]");
+        if (maxLength > 0)
+        {
+            AnsiConsole.MarkupLine($"[grey]Characters: {original.Length} → {improved.Length}/{maxLength}[/]");
+        }
+        else
+        {
+            AnsiConsole.MarkupLine($"[grey]Characters: {original.Length} → {improved.Length}[/]");
+        }
         AnsiConsole.WriteLine();
     }
     
@@ -275,6 +282,31 @@ public static class ConsoleUI
                 EmojiLevel.High => "🤩 High - Generous emojis (3-5)",
                 _ => level.ToString()
             });
+    }
+
+    /// <summary>
+    /// Prompts for Platform selection.
+    /// </summary>
+    public static Platform SelectPlatform(Platform current)
+    {
+        return SelectFromList(
+            $"[yellow]Select platform[/] [grey](current: {current.GetDisplayName()})[/]",
+            Enum.GetValues<Platform>(),
+            platform => $"{platform.GetDisplayName()} - {platform.GetDefaultLimit()} chars");
+    }
+
+    /// <summary>
+    /// Prompts for custom max length.
+    /// </summary>
+    public static int AskCustomMaxLength(int currentValue = 280)
+    {
+        var prompt = new TextPrompt<int>($"[yellow]Enter custom character limit[/] [grey](current: {currentValue})[/]");
+        prompt.DefaultValue(currentValue);
+        prompt.Validate(n => n > 0 && n <= 100000 
+            ? ValidationResult.Success() 
+            : ValidationResult.Error("Must be between 1 and 100,000"));
+        
+        return AnsiConsole.Prompt(prompt);
     }
     
     /// <summary>

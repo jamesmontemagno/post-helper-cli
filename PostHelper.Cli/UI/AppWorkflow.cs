@@ -17,6 +17,8 @@ public class AppWorkflow
     private string? _selectedModel;
     private HistoryData _history = new();
     private UserSettings _settings = new();
+    private Platform _platform = Platform.Twitter;
+    private int _maxLength = 280;
     
     /// <summary>
     /// Runs the interactive application workflow.
@@ -35,6 +37,8 @@ public class AppWorkflow
         _settings = await SettingsService.LoadAsync();
         _style = _settings.Style;
         _emojiLevel = _settings.EmojiLevel;
+        _platform = _settings.Platform;
+        _maxLength = PlatformService.GetMaxLength(_platform, _settings.CustomMaxLength);
         _history = await HistoryService.LoadAsync();
         
         // Select model (prefer saved, then auto-select)
@@ -107,6 +111,7 @@ public class AppWorkflow
             // Settings
             choices.Add($"🎨 Style: {_style}");
             choices.Add($"😀 Emoji: {_emojiLevel}");
+            choices.Add($"📱 Platform: {_platform.GetDisplayName()} ({_maxLength} chars)");
             choices.Add($"🤖 Model: {_selectedModel ?? "(auto-select)"}");
             
             // Post-improvement options
@@ -150,6 +155,10 @@ public class AppWorkflow
                 await SettingsService.SaveAsync(_settings);
                 ConsoleUI.ShowSuccess($"Emoji level set to {_emojiLevel}");
             }
+            else if (action.StartsWith("📱"))
+            {
+                await SelectPlatformAsync();
+            }
             else if (action.StartsWith("🤖"))
             {
                 await SelectModelAsync();
@@ -191,8 +200,15 @@ public class AppWorkflow
             return;
         }
         
-        ConsoleUI.ShowSuccess($"Tweet entered ({_currentTweet.Length} characters)");
+        ConsoleUI.ShowSuccess($"Tweet entered ({_currentTweet.Length}/{_maxLength} characters)");
         ConsoleUI.ShowPanel("Your Tweet", _currentTweet, Color.Grey);
+        
+        // Show warning if exceeds max length
+        var warning = PlatformService.GetLengthWarning(_currentTweet, _maxLength);
+        if (warning != null)
+        {
+            ConsoleUI.ShowWarning(warning);
+        }
         
         // Clear previous improvement
         _improvedTweet = null;
@@ -202,6 +218,26 @@ public class AppWorkflow
         {
             await ImproveTweetAsync();
         }
+    }
+    
+    private async Task SelectPlatformAsync()
+    {
+        _platform = ConsoleUI.SelectPlatform(_platform);
+        
+        if (_platform == Platform.Custom)
+        {
+            _maxLength = ConsoleUI.AskCustomMaxLength(_settings.CustomMaxLength);
+            _settings.CustomMaxLength = _maxLength;
+        }
+        else
+        {
+            _maxLength = _platform.GetDefaultLimit();
+            _settings.CustomMaxLength = _maxLength;
+        }
+        
+        _settings.Platform = _platform;
+        await SettingsService.SaveAsync(_settings);
+        ConsoleUI.ShowSuccess($"Platform set to {_platform.GetDisplayName()} ({_maxLength} characters)");
     }
     
     private async Task SelectModelAsync()
@@ -280,7 +316,7 @@ public class AppWorkflow
             .SpinnerStyle(Style.Parse("green bold"))
             .StartAsync($"[yellow]🤖 Copilot is improving your tweet...[/]", async ctx =>
             {
-                return await improver.ImproveAsync(_currentTweet, _style, _emojiLevel);
+                return await improver.ImproveAsync(_currentTweet, _style, _emojiLevel, _maxLength);
             });
         
         if (_improvedTweet == null)
@@ -296,7 +332,9 @@ public class AppWorkflow
             _style,
             _emojiLevel,
             model,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            _maxLength,
+            _platform);
         _history.Items.Add(historyItem);
         await HistoryService.AddAsync(historyItem);
         
@@ -353,6 +391,7 @@ public class AppWorkflow
             .Title("[bold]Tweet History[/]")
             .AddColumn("#", col => col.Centered())
             .AddColumn("Date")
+            .AddColumn("Platform")
             .AddColumn("Style")
             .AddColumn("Original")
             .AddColumn("Improved");
@@ -368,6 +407,7 @@ public class AppWorkflow
             table.AddRow(
                 $"[blue]{i + 1}[/]",
                 item.Timestamp.ToLocalTime().ToString("MM/dd HH:mm"),
+                $"{item.Platform} ({item.MaxLength})",
                 item.Style.ToString(),
                 Markup.Escape(truncOriginal.ReplaceLineEndings(" ")),
                 Markup.Escape(truncImproved.ReplaceLineEndings(" ")));
@@ -395,11 +435,11 @@ public class AppWorkflow
     {
         while (true)
         {
-            ConsoleUI.ShowTweetComparison(item.Original, item.Improved);
+            ConsoleUI.ShowTweetComparison(item.Original, item.Improved, item.MaxLength);
             
             AnsiConsole.WriteLine();
-            AnsiConsole.MarkupLine($"[grey]Original used: Style={item.Style}, Emoji={item.EmojiLevel}, Model={item.Model}[/]");
-            AnsiConsole.MarkupLine($"[yellow]Current settings: Style={_style}, Emoji={_emojiLevel}[/]");
+            AnsiConsole.MarkupLine($"[grey]Original used: Platform={item.Platform.GetDisplayName()}, MaxLength={item.MaxLength}, Style={item.Style}, Emoji={item.EmojiLevel}, Model={item.Model}[/]");
+            AnsiConsole.MarkupLine($"[yellow]Current settings: Platform={_platform.GetDisplayName()}, MaxLength={_maxLength}, Style={_style}, Emoji={_emojiLevel}[/]");
             AnsiConsole.WriteLine();
             
             var choices = new List<string>

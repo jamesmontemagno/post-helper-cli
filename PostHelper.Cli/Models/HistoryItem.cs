@@ -9,7 +9,9 @@ public record HistoryItem(
     TweetStyle Style,
     EmojiLevel EmojiLevel,
     string Model,
-    DateTime Timestamp);
+    DateTime Timestamp,
+    int MaxLength = 280,
+    Platform Platform = Platform.Twitter);
 
 /// <summary>
 /// Container for all history items.

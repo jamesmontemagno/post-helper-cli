@@ -34,7 +34,7 @@ public class TweetImprover : IAsyncDisposable
         }
     }
 
-    public async Task<string?> ImproveAsync(string tweet, TweetStyle style, EmojiLevel emojiLevel)
+    public async Task<string?> ImproveAsync(string tweet, TweetStyle style, EmojiLevel emojiLevel, int maxLength = 280)
     {
         if (_session == null)
         {
@@ -42,7 +42,7 @@ public class TweetImprover : IAsyncDisposable
             return null;
         }
 
-        var prompt = PromptBuilder.Build(tweet, style, emojiLevel);
+        var prompt = PromptBuilder.Build(tweet, style, emojiLevel, maxLength);
 
         try
         {
@@ -63,8 +63,8 @@ public class TweetImprover : IAsyncDisposable
                 improvedTweet = improvedTweet[1..^1];
 
             // Truncate if still over limit (safety net)
-            if (improvedTweet.Length > 280)
-                improvedTweet = improvedTweet[..277] + "...";
+            if (improvedTweet.Length > maxLength)
+                improvedTweet = improvedTweet[..(maxLength - 3)] + "...";
 
             return improvedTweet;
         }
