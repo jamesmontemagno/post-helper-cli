@@ -97,14 +97,16 @@ public class AppWorkflow
         {
             var choices = new List<string>();
             
-            // Always show enter tweet option
+            // Input options
             if (string.IsNullOrEmpty(_currentTweet))
             {
                 choices.Add("✍️ Enter Tweet");
+                choices.Add("🔗 Draft from URL");
             }
             else
             {
                 choices.Add("✍️ Enter New Tweet");
+                choices.Add("🔗 Draft from URL");
                 choices.Add("🚀 Improve Tweet");
             }
             
@@ -136,6 +138,10 @@ public class AppWorkflow
             if (action.StartsWith("✍️"))
             {
                 await EnterTweetAsync();
+            }
+            else if (action.StartsWith("🔗"))
+            {
+                await DraftFromUrlAsync();
             }
             else if (action.StartsWith("🚀"))
             {
@@ -220,6 +226,117 @@ public class AppWorkflow
         }
     }
     
+    private async Task DraftFromUrlAsync()
+    {
+        AnsiConsole.WriteLine();
+        var url = AnsiConsole.Prompt(
+            new TextPrompt<string>("[yellow]Enter URL:[/]")
+                .PromptStyle("green"));
+        
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            ConsoleUI.ShowWarning("No URL provided.");
+            return;
+        }
+        
+        // Fetch content from URL
+        var content = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Star)
+            .SpinnerStyle(Style.Parse("blue bold"))
+            .StartAsync("[blue]Fetching content from URL...[/]", async ctx =>
+            {
+                return await ContentFetcher.FetchAndExtractAsync(url);
+            });
+        
+        if (content == null)
+            return;
+        
+        ConsoleUI.ShowSuccess("Content fetched successfully!");
+        
+        // Show preview of content
+        AnsiConsole.WriteLine();
+        var previewLength = Math.Min(200, content.Length);
+        var preview = content[..previewLength];
+        if (content.Length > previewLength)
+            preview += "...";
+        
+        ConsoleUI.ShowPanel("Content Preview", preview, Color.Grey);
+        
+        // Ask if user wants to include URL in tweet
+        AnsiConsole.WriteLine();
+        var includeUrl = AnsiConsole.Confirm("Include URL in the drafted tweet?", defaultValue: true);
+        
+        // Select model if not already selected
+        var model = _selectedModel;
+        if (string.IsNullOrEmpty(model))
+        {
+            model = await ModelSelector.SelectModelAsync();
+            if (model == null)
+            {
+                return;
+            }
+        }
+        
+        // Draft tweet from content
+        await using var summarizer = new ContentSummarizer();
+        
+        var initialized = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Star)
+            .SpinnerStyle(Style.Parse("blue bold"))
+            .StartAsync("[blue]🔌 Connecting to Copilot...[/]", async ctx =>
+            {
+                return await summarizer.InitializeAsync(model);
+            });
+        
+        if (!initialized)
+        {
+            return;
+        }
+        
+        _improvedTweet = await AnsiConsole.Status()
+            .Spinner(Spinner.Known.Star)
+            .SpinnerStyle(Style.Parse("green bold"))
+            .StartAsync($"[yellow]🤖 Copilot is drafting a tweet...[/]", async ctx =>
+            {
+                return await summarizer.SummarizeAndDraftAsync(content, _style, _emojiLevel, _maxLength, url, includeUrl);
+            });
+        
+        if (_improvedTweet == null)
+        {
+            ConsoleUI.ShowError("Failed to draft tweet from content.");
+            return;
+        }
+        
+        // Add to history and save
+        var historyItem = new HistoryItem(
+            $"URL: {url}",
+            _improvedTweet,
+            _style,
+            _emojiLevel,
+            model,
+            DateTime.UtcNow,
+            _maxLength,
+            _platform);
+        _history.Items.Add(historyItem);
+        await HistoryService.AddAsync(historyItem);
+        
+        // Show result
+        AnsiConsole.WriteLine();
+        ConsoleUI.ShowSuccess("Tweet drafted from content!");
+        ConsoleUI.ShowPanel("Drafted Tweet", _improvedTweet, Color.Green);
+        
+        // Ask if user wants to improve it further
+        if (AnsiConsole.Confirm("Improve this draft further?", defaultValue: false))
+        {
+            _currentTweet = _improvedTweet;
+            _improvedTweet = null;
+            await ImproveTweetAsync();
+        }
+        else
+        {
+            _currentTweet = null;
+        }
+    }
     private async Task SelectPlatformAsync()
     {
         _platform = ConsoleUI.SelectPlatform(_platform);

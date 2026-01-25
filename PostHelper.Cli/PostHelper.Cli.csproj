@@ -10,9 +10,9 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>post-helper</ToolCommandName>
     <PackageId>PostHelper</PackageId>
-    <PackageVersion>1.0.0</PackageVersion>
+    <PackageVersion>1.1.0</PackageVersion>
     <Authors>James Montemagno</Authors>
-    <Description>Improve your tweets/posts with AI powered by GitHub Copilot. Supports multiple styles (Professional, Friendly, Hype) and emoji levels.</Description>
+    <Description>Improve your tweets/posts with AI powered by GitHub Copilot. Draft tweets from URLs, apply multiple styles (Professional, Friendly, Hype), and control emoji levels.</Description>
     <PackageTags>twitter;tweet;social-media;ai;copilot;cli</PackageTags>
     <PackageProjectUrl>https://github.com/jamesmontemagno/post-helper-cli</PackageProjectUrl>
     <RepositoryUrl>https://github.com/jamesmontemagno/post-helper-cli</RepositoryUrl>

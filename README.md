@@ -17,6 +17,7 @@ Improve your tweets and social media posts with AI powered by the GitHub Copilot
 - **📜 Session History** - View all improvements with platform and length info
 - **📥 Dual Mode** - Interactive UI or CLI for scripting/piping
 - **⚙️ Settings Persistence** - Remember your preferred platform and custom lengths
+- **🔗 URL-to-Tweet** - Draft tweets from blog posts and articles with content preview and optional URL inclusion
 
 ## 📋 Prerequisites
 
@@ -121,6 +122,42 @@ post-helper "Check out my new blog post!"
 echo "Check out my new blog post!" | post-helper
 ```
 
+### URL-to-Tweet Mode
+
+Draft tweets directly from blog posts and articles:
+
+#### Interactive Mode
+
+Simply run `post-helper` and select "🔗 Draft from URL":
+- Enter the URL of your blog post or article
+- System fetches and shows a content preview
+- Confirm if you want the URL included in the tweet
+- AI drafts a tweet from the content
+- Option to improve the draft further with your current style/emoji settings
+
+#### CLI Mode
+
+```bash
+# Draft a tweet from a URL
+post-helper --url "https://example.com/blog-post"
+
+# With style and emoji options
+post-helper --url "https://myblog.com/article" --style Friendly --emoji High
+
+# Specify model
+post-helper --url "https://example.com/post" --model gpt-4o
+
+# Pipe to clipboard
+post-helper --url "https://example.com/blog" | pbcopy
+```
+
+The AI will:
+1. Fetch and extract the article content
+2. Show you a preview of what was extracted
+3. Ask if you want the URL included in the tweet
+4. Draft a compelling tweet that captures the key points
+5. Automatically save to history for later reference
+
 ### Style Options
 
 ```bash
@@ -194,6 +231,7 @@ post-helper "Check out my new blog post!" | clip
 | `--style` | `-s` | Style/tone (Professional, Friendly, Hype) | Professional |
 | `--emoji` | `-e` | Emoji level (Low, Default, High) | Default |
 | `--model` | `-m` | AI model to use | Auto (gpt-5-mini) |
+| `--url` | `-u` | URL to fetch and draft a tweet from | None |
 
 ## 🔐 Environment Variables
 
