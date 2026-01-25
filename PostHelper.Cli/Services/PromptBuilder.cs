@@ -36,6 +36,7 @@ public static class PromptBuilder
             2. Output ONLY the improved tweet text - no explanations, quotes, or extra text.
             3. Preserve the core message and intent of the original.
             4. Make it compelling and shareable.
+            5. Use line breaks to improve readability when it makes sense (e.g., separate a hook from details, or list items).
 
             Original tweet:
             {tweet}

@@ -15,7 +15,7 @@ public class AppWorkflow
     private TweetStyle _style = TweetStyle.Professional;
     private EmojiLevel _emojiLevel = EmojiLevel.Default;
     private string? _selectedModel;
-    private readonly List<(string Original, string Improved, TweetStyle Style)> _history = [];
+    private HistoryData _history = new();
     
     /// <summary>
     /// Runs the interactive application workflow.
@@ -29,6 +29,9 @@ public class AppWorkflow
             ConsoleUI.WaitForKey("Press any key to exit...");
             return;
         }
+        
+        // Load history
+        _history = await HistoryService.LoadAsync();
         
         // Auto-select default model (0x multiplier models)
         await SelectDefaultModelAsync();
@@ -101,7 +104,7 @@ public class AppWorkflow
                 choices.Add("🔄 Try Again");
             }
             
-            if (_history.Count > 0)
+            if (_history.Items.Count > 0)
             {
                 choices.Add("📜 View History");
             }
@@ -148,8 +151,7 @@ public class AppWorkflow
             }
             else if (action.StartsWith("📜"))
             {
-                ConsoleUI.ShowHistory(_history);
-                ConsoleUI.WaitForKey();
+                ShowHistory();
             }
             else if (action.StartsWith("❌"))
             {
@@ -266,8 +268,16 @@ public class AppWorkflow
             return;
         }
         
-        // Add to history
-        _history.Add((_currentTweet, _improvedTweet, _style));
+        // Add to history and save
+        var historyItem = new HistoryItem(
+            _currentTweet,
+            _improvedTweet,
+            _style,
+            _emojiLevel,
+            model,
+            DateTime.UtcNow);
+        _history.Items.Add(historyItem);
+        await HistoryService.AddAsync(historyItem);
         
         // Show comparison
         AnsiConsole.WriteLine();
@@ -305,5 +315,60 @@ public class AppWorkflow
             ConsoleUI.ShowWarning("Could not copy to clipboard. Here's the tweet:");
             AnsiConsole.WriteLine(_improvedTweet);
         }
+    }
+    
+    private void ShowHistory()
+    {
+        if (_history.Items.Count == 0)
+        {
+            ConsoleUI.ShowInfo("No history yet.");
+            ConsoleUI.WaitForKey();
+            return;
+        }
+        
+        var table = new Table()
+            .RoundedBorder()
+            .BorderColor(Color.Blue)
+            .Title("[bold]Tweet History[/]")
+            .AddColumn("#", col => col.Centered())
+            .AddColumn("Date")
+            .AddColumn("Style")
+            .AddColumn("Original")
+            .AddColumn("Improved");
+        
+        var items = _history.Items.OrderByDescending(x => x.Timestamp).Take(20).ToList();
+        
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var truncOriginal = item.Original.Length > 30 ? item.Original[..27] + "..." : item.Original;
+            var truncImproved = item.Improved.Length > 30 ? item.Improved[..27] + "..." : item.Improved;
+            
+            table.AddRow(
+                $"[blue]{i + 1}[/]",
+                item.Timestamp.ToLocalTime().ToString("MM/dd HH:mm"),
+                item.Style.ToString(),
+                Markup.Escape(truncOriginal.ReplaceLineEndings(" ")),
+                Markup.Escape(truncImproved.ReplaceLineEndings(" ")));
+        }
+        
+        AnsiConsole.Write(table);
+        AnsiConsole.MarkupLine($"[grey]History file: {Markup.Escape(HistoryService.GetHistoryFilePath())}[/]");
+        AnsiConsole.WriteLine();
+        
+        // Option to view full item
+        if (AnsiConsole.Confirm("View a specific item in full?", defaultValue: false))
+        {
+            var choice = AnsiConsole.Prompt(
+                new TextPrompt<int>("Enter item number:")
+                    .Validate(n => n >= 1 && n <= items.Count 
+                        ? ValidationResult.Success() 
+                        : ValidationResult.Error($"Enter 1-{items.Count}")));
+            
+            var selected = items[choice - 1];
+            ConsoleUI.ShowTweetComparison(selected.Original, selected.Improved);
+        }
+        
+        ConsoleUI.WaitForKey();
     }
 }

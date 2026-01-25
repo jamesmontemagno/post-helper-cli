@@ -278,43 +278,6 @@ public static class ConsoleUI
     }
     
     /// <summary>
-    /// Shows history of improvements.
-    /// </summary>
-    public static void ShowHistory(List<(string Original, string Improved, TweetStyle Style)> history)
-    {
-        if (history.Count == 0)
-        {
-            ShowInfo("No improvements yet this session.");
-            return;
-        }
-        
-        var table = new Table()
-            .RoundedBorder()
-            .BorderColor(Color.Blue)
-            .Title("[bold]Session History[/]")
-            .AddColumn("#", col => col.Centered())
-            .AddColumn("Style")
-            .AddColumn("Original")
-            .AddColumn("Improved");
-        
-        for (int i = 0; i < history.Count; i++)
-        {
-            var (original, improved, style) = history[i];
-            var truncOriginal = original.Length > 40 ? original[..37] + "..." : original;
-            var truncImproved = improved.Length > 40 ? improved[..37] + "..." : improved;
-            
-            table.AddRow(
-                $"[blue]{i + 1}[/]",
-                style.ToString(),
-                Markup.Escape(truncOriginal),
-                Markup.Escape(truncImproved));
-        }
-        
-        AnsiConsole.Write(table);
-        AnsiConsole.WriteLine();
-    }
-    
-    /// <summary>
     /// Waits for user to press any key.
     /// </summary>
     public static void WaitForKey(string message = "Press any key to continue...")
