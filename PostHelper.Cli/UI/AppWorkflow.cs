@@ -16,6 +16,7 @@ public class AppWorkflow
     private EmojiLevel _emojiLevel = EmojiLevel.Default;
     private string? _selectedModel;
     private HistoryData _history = new();
+    private UserSettings _settings = new();
     
     /// <summary>
     /// Runs the interactive application workflow.
@@ -30,10 +31,13 @@ public class AppWorkflow
             return;
         }
         
-        // Load history
+        // Load settings and history
+        _settings = await SettingsService.LoadAsync();
+        _style = _settings.Style;
+        _emojiLevel = _settings.EmojiLevel;
         _history = await HistoryService.LoadAsync();
         
-        // Auto-select default model (0x multiplier models)
+        // Select model (prefer saved, then auto-select)
         await SelectDefaultModelAsync();
         
         await MainMenuLoopAsync();
@@ -52,6 +56,15 @@ public class AppWorkflow
         if (models == null || models.Length == 0)
         {
             ConsoleUI.ShowWarning("Could not fetch models. You'll need to select one manually.");
+            return;
+        }
+        
+        // Use saved model if available and still valid
+        if (!string.IsNullOrEmpty(_settings.PreferredModel) && 
+            models.Contains(_settings.PreferredModel, StringComparer.OrdinalIgnoreCase))
+        {
+            _selectedModel = _settings.PreferredModel;
+            ConsoleUI.ShowSuccess($"Using saved model: {_selectedModel}");
             return;
         }
         
@@ -126,11 +139,15 @@ public class AppWorkflow
             else if (action.StartsWith("🎨"))
             {
                 _style = ConsoleUI.SelectStyle(_style);
+                _settings.Style = _style;
+                await SettingsService.SaveAsync(_settings);
                 ConsoleUI.ShowSuccess($"Style set to {_style}");
             }
             else if (action.StartsWith("😀"))
             {
                 _emojiLevel = ConsoleUI.SelectEmojiLevel(_emojiLevel);
+                _settings.EmojiLevel = _emojiLevel;
+                await SettingsService.SaveAsync(_settings);
                 ConsoleUI.ShowSuccess($"Emoji level set to {_emojiLevel}");
             }
             else if (action.StartsWith("🤖"))
@@ -211,11 +228,15 @@ public class AppWorkflow
         if (selected == "(auto-select on improve)")
         {
             _selectedModel = null;
+            _settings.PreferredModel = null;
+            await SettingsService.SaveAsync(_settings);
             ConsoleUI.ShowSuccess("Model will be selected when improving.");
         }
         else
         {
             _selectedModel = selected;
+            _settings.PreferredModel = selected;
+            await SettingsService.SaveAsync(_settings);
             ConsoleUI.ShowSuccess($"Model set to {_selectedModel}");
         }
     }
