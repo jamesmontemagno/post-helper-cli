@@ -168,7 +168,7 @@ public class AppWorkflow
             }
             else if (action.StartsWith("📜"))
             {
-                ShowHistory();
+                await ShowHistory();
             }
             else if (action.StartsWith("❌"))
             {
@@ -338,7 +338,7 @@ public class AppWorkflow
         }
     }
     
-    private void ShowHistory()
+    private async Task ShowHistory()
     {
         if (_history.Items.Count == 0)
         {
@@ -387,9 +387,105 @@ public class AppWorkflow
                         : ValidationResult.Error($"Enter 1-{items.Count}")));
             
             var selected = items[choice - 1];
-            ConsoleUI.ShowTweetComparison(selected.Original, selected.Improved);
+            await ShowHistoryItemActions(selected);
+        }
+    }
+    
+    private async Task ShowHistoryItemActions(HistoryItem item)
+    {
+        while (true)
+        {
+            ConsoleUI.ShowTweetComparison(item.Original, item.Improved);
+            
+            AnsiConsole.WriteLine();
+            AnsiConsole.MarkupLine($"[grey]Original used: Style={item.Style}, Emoji={item.EmojiLevel}, Model={item.Model}[/]");
+            AnsiConsole.MarkupLine($"[yellow]Current settings: Style={_style}, Emoji={_emojiLevel}[/]");
+            AnsiConsole.WriteLine();
+            
+            var choices = new List<string>
+            {
+                "📋 Copy to Clipboard",
+                "🔄 Re-analyze with Current Settings",
+                $"🎨 Change Style (Current: {_style})",
+                $"😀 Change Emoji Level (Current: {_emojiLevel})",
+                "⬅️ Back to History"
+            };
+            
+            var action = ConsoleUI.SelectFromList("[bold]What would you like to do?[/]", choices);
+            
+            if (action.StartsWith("📋"))
+            {
+                await CopyHistoryItemToClipboardAsync(item.Improved);
+            }
+            else if (action.StartsWith("🔄"))
+            {
+                var reanalyzed = await ReanalyzeHistoryItemAsync(item.Original);
+                if (reanalyzed)
+                {
+                    // After re-analyzing successfully, exit to main menu
+                    return;
+                }
+            }
+            else if (action.StartsWith("🎨"))
+            {
+                _style = ConsoleUI.SelectStyle(_style);
+                _settings.Style = _style;
+                await SettingsService.SaveAsync(_settings);
+                ConsoleUI.ShowSuccess($"Style set to {_style}");
+                ConsoleUI.WaitForKey();
+            }
+            else if (action.StartsWith("😀"))
+            {
+                _emojiLevel = ConsoleUI.SelectEmojiLevel(_emojiLevel);
+                _settings.EmojiLevel = _emojiLevel;
+                await SettingsService.SaveAsync(_settings);
+                ConsoleUI.ShowSuccess($"Emoji level set to {_emojiLevel}");
+                ConsoleUI.WaitForKey();
+            }
+            else if (action.StartsWith("⬅️"))
+            {
+                return;
+            }
+        }
+    }
+    
+    private async Task CopyHistoryItemToClipboardAsync(string text)
+    {
+        try
+        {
+            await TextCopy.ClipboardService.SetTextAsync(text);
+            ConsoleUI.ShowSuccess("Copied to clipboard!");
+        }
+        catch
+        {
+            // Fallback: just show the text
+            ConsoleUI.ShowWarning("Could not copy to clipboard. Here's the tweet:");
+            AnsiConsole.WriteLine(text);
+        }
+        ConsoleUI.WaitForKey();
+    }
+    
+    private async Task<bool> ReanalyzeHistoryItemAsync(string originalText)
+    {
+        // Set the current tweet to the original text from history
+        _currentTweet = originalText;
+        
+        AnsiConsole.WriteLine();
+        ConsoleUI.ShowSuccess($"Re-analyzing with current settings (Style: {_style}, Emoji: {_emojiLevel})...");
+        AnsiConsole.WriteLine();
+        
+        // Improve the tweet with current settings
+        await ImproveTweetAsync();
+        
+        // The improved tweet is now in _improvedTweet and has been saved to history
+        if (!string.IsNullOrEmpty(_improvedTweet))
+        {
+            AnsiConsole.WriteLine();
+            ConsoleUI.ShowSuccess("✓ Re-analysis complete! New entry saved to history.");
+            ConsoleUI.WaitForKey("Press any key to return to main menu...");
+            return true;
         }
         
-        ConsoleUI.WaitForKey();
+        return false;
     }
 }
