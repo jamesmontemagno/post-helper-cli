@@ -7,7 +7,7 @@ namespace PostHelper.Cli.Services;
 /// </summary>
 public static class PromptBuilder
 {
-    public static string Build(string tweet, TweetStyle style, EmojiLevel emojiLevel)
+    public static string Build(string tweet, TweetStyle style, EmojiLevel emojiLevel, int maxLength = 280)
     {
         var styleDescription = style switch
         {
@@ -30,9 +30,10 @@ public static class PromptBuilder
 
             Style: {styleDescription}
             Emoji guidance: {emojiGuidance}
+            Character limit: {maxLength} characters
 
             CRITICAL RULES:
-            1. The output MUST be 280 characters or fewer (Twitter/X limit).
+            1. The output MUST be {maxLength} characters or fewer.
             2. Output ONLY the improved tweet text - no explanations, quotes, or extra text.
             3. Preserve the core message and intent of the original.
             4. Make it compelling and shareable.

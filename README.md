@@ -11,11 +11,12 @@ Improve your tweets and social media posts with AI powered by the GitHub Copilot
 - **🎨 Interactive UI** - Beautiful ASCII art header, status display, and menu-driven workflow
 - **🎯 Multiple Styles** - Professional, Friendly, or Hype modes
 - **😊 Emoji Control** - Low, Default, or High emoji levels
-- **📏 280 Character Limit** - Automatically enforces Twitter/X limits
+- **📱 Multi-Platform Support** - Smart character limits for Twitter (280), Bluesky (300), Mastodon (500), Threads (500), LinkedIn (3000), Facebook (63206), or Custom
 - **🤖 Smart Model Selection** - Auto-selects efficient models (gpt-5-mini, gpt-4.1)
 - **📋 Clipboard Support** - Copy improved tweets directly to clipboard
-- **📜 Session History** - View all improvements made during session
+- **📜 Session History** - View all improvements with platform and length info
 - **📥 Dual Mode** - Interactive UI or CLI for scripting/piping
+- **⚙️ Settings Persistence** - Remember your preferred platform and custom lengths
 
 ## 📋 Prerequisites
 
@@ -145,6 +146,20 @@ post-helper "Check out my new blog post!" --emoji Default
 # High emojis (3-5)
 post-helper "Check out my new blog post!" --emoji High
 ```
+
+### Platform Selection
+
+In interactive mode, select your platform to set character limits:
+
+- **𝕏 Twitter** - 280 characters
+- **🦋 Bluesky** - 300 characters
+- **🐘 Mastodon** - 500 characters
+- **📱 Threads** - 500 characters
+- **💼 LinkedIn** - 3000 characters
+- **📘 Facebook** - 63206 characters
+- **✏️ Custom** - Set your own limit
+
+The app remembers your preferred platform and custom lengths between sessions.
 
 ### Model Selection
 
