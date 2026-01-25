@@ -59,6 +59,40 @@ dotnet build
 
 ## 📖 Usage
 
+## 🧰 `dnx` in .NET 10 (run without installing)
+
+.NET 10 includes **`dotnet dnx`** (and on Windows a `dnx` shim) to **execute a .NET tool package from NuGet without permanently installing it**—think of it like `npx`, but for .NET tools.
+
+For PostHelper, this means you can do:
+
+```bash
+dnx PostHelper
+```
+
+That will restore/run the `PostHelper` tool package and launch the interactive UI.
+
+### Passing arguments to the tool
+
+`dnx` has its own options (like `--version`, `--source`, etc.). To pass arguments through to the tool itself, use `--`:
+
+```bash
+# Show PostHelper help (forwarded)
+dnx PostHelper -- -h
+
+# Improve a tweet in one shot
+dnx PostHelper -- "Check out my new blog post!" --style Friendly --emoji Default
+```
+
+### Pinning a version
+
+You can specify a version using `@`:
+
+```bash
+dnx PostHelper@1.2.3
+```
+
+If you’d rather install it permanently, use the .NET tool install approach below.
+
 ### Interactive Mode (Recommended)
 
 Simply run without arguments for the full interactive experience:
@@ -151,6 +185,45 @@ post-helper "Check out my new blog post!" | clip
 | Variable | Description |
 |----------|-------------|
 | `GH_TOKEN` | GitHub token with Copilot access (optional, uses CLI auth otherwise) |
+
+### Optional `.env` for local development
+
+If you prefer, you can set `GH_TOKEN` via an environment file in your shell/session (don’t commit it):
+
+- Create a file named `.env` in the repo root
+- Add:
+	- `GH_TOKEN=...`
+
+How you load `.env` depends on your shell and tooling. The app also works without it if you’re already authenticated with the GitHub Copilot CLI.
+
+## 🏗️ .NET 10 commands (from source)
+
+These are the modern equivalents you’d use instead of any `dnx`-style instructions.
+
+### Build
+
+```bash
+dotnet build
+```
+
+### Run (project)
+
+```bash
+dotnet run --project .\PostHelper.Cli\PostHelper.Cli.csproj
+```
+
+### Run with arguments
+
+```bash
+dotnet run --project .\PostHelper.Cli\PostHelper.Cli.csproj -- "Check out my new blog post!" --style Friendly --emoji Default
+```
+
+### Pack & install as a local tool (optional)
+
+```bash
+dotnet pack -c Release
+dotnet tool install --global --add-source .\PostHelper.Cli\bin\Release PostHelper
+```
 
 ## 📦 Dependencies
 
