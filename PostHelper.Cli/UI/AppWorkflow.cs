@@ -54,7 +54,7 @@ public class AppWorkflow
             .SpinnerStyle(Style.Parse("blue"))
             .StartAsync("[blue]Loading available models...[/]", async ctx =>
             {
-                return await ModelSelector.GetModelsFromCliAsync();
+                return await ModelSelector.GetModelsAsync();
             });
         
         if (models == null || models.Length == 0)
@@ -218,12 +218,6 @@ public class AppWorkflow
         
         // Clear previous improvement
         _improvedTweet = null;
-        
-        // Ask if user wants to improve now
-        if (AnsiConsole.Confirm("Improve this tweet now?", defaultValue: true))
-        {
-            await ImproveTweetAsync();
-        }
     }
     
     private async Task DraftFromUrlAsync()
@@ -341,7 +335,7 @@ public class AppWorkflow
             .SpinnerStyle(Style.Parse("blue"))
             .StartAsync("Fetching available models...", async ctx =>
             {
-                return await ModelSelector.GetModelsFromCliAsync();
+                return await ModelSelector.GetModelsAsync();
             });
         
         if (models == null || models.Length == 0)
