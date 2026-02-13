@@ -6,6 +6,10 @@ Improve your tweets and social media posts with AI powered by the GitHub Copilot
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-SDK-000?logo=github)
 
+<img width="766" height="376" alt="Screenshot 2026-02-13 at 11 32 41 AM" src="https://github.com/user-attachments/assets/20721027-838d-4db4-8ae6-3da3fd6cc3fe" />
+
+<img width="773" height="467" alt="Screenshot 2026-02-13 at 11 32 28 AM" src="https://github.com/user-attachments/assets/8d693f04-5803-4932-b4fe-01e749a0468c" />
+
 ## ✨ Features
 
 - **🎨 Interactive UI** - Beautiful ASCII art header, status display, and menu-driven workflow
