@@ -1,6 +1,43 @@
 # 📝 PostHelper CLI
 
+> [!IMPORTANT]
+> **PostHelper CLI is retired and is no longer actively developed.** Existing versions, this repository, and downloads remain available. See [Moving to Copilot](#moving-to-copilot) for a manual alternative.
+
 Improve your tweets and social media posts with AI powered by the GitHub Copilot SDK.
+
+## Moving to Copilot
+
+You can use a supported Copilot client, such as [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/overview), to draft a post manually:
+
+1. Open and authenticate with your Copilot client.
+2. Paste a draft, or copy the relevant text from an article into the following prompt. Include the URL if you want it in the post; don't assume the client can access the page.
+
+   ```text
+   Turn the following draft or article text into a social media post.
+   Platform: [platform and character limit]
+   Tone: [professional, friendly, or hype]
+   Emoji level: [low, default, or high]
+   Include this URL if provided: [URL or none]
+   Return only the draft; do not publish it.
+
+   Text: [paste draft or article text here]
+   ```
+
+3. Review the result, check facts and length, and copy it wherever you want to use it.
+
+Share only content you're comfortable sending to the client. This is a manual alternative, not a drop-in replacement for PostHelper commands, scripts, history, or settings; it does not publish posts.
+
+### Optional: preserve data and uninstall
+
+Before uninstalling, copy `history.json` and `settings.json`, if present, from the `PostHelper` folder under .NET's `LocalApplicationData` directory to a safe location. The base directory depends on your operating system and environment (on Windows, it is typically `%LOCALAPPDATA%`). If you have history, the CLI's history view displays the history file path; settings are in the same folder. These files are not automatically imported into Copilot.
+
+If you installed the global .NET tool and no longer need it, uninstall the **package** `PostHelper` (the command name was `post-helper`):
+
+```bash
+dotnet tool uninstall -g PostHelper
+```
+
+Keep your backup for reference; uninstalling the tool is optional.
 
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -24,6 +61,8 @@ Improve your tweets and social media posts with AI powered by the GitHub Copilot
 - **🔗 URL-to-Tweet** - Draft tweets from blog posts and articles with content preview and optional URL inclusion
 
 ## 📋 Prerequisites
+
+The setup and usage instructions below are retained for existing versions of the retired CLI.
 
 - [.NET 10.0 SDK](https://dotnet.microsoft.com/download) or later
 - [GitHub Copilot CLI](https://docs.github.com/en/copilot) installed and authenticated
